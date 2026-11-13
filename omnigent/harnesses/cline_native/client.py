@@ -74,7 +74,8 @@ class ClineHubClient:
         import websockets
 
         ws = await websockets.connect(
-            ws_url, subprotocols=[websockets.Subprotocol(f"cline-hub-auth.{auth_token}")]
+            ws_url,
+            subprotocols=[websockets.Subprotocol(f"cline-hub-auth.{auth_token}")],
         )
         client = cls(ws=ws, client_id=client_id)
         client._recv_task = asyncio.create_task(client._recv_loop(), name="cline-hub-recv")
