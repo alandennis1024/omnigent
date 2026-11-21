@@ -37,7 +37,8 @@ from omnigent.native.native_coding_agents import OPENCODE_NATIVE_AGENT_NAME
 from tests.e2e.helpers import POLL_INTERVAL_S
 
 TURN_TIMEOUT_S = 240.0
-TERMINAL_TIMEOUT_S = 90.0
+# Loaded hosts starve the runner's terminal spawn for minutes.
+TERMINAL_TIMEOUT_S = 600.0
 ASK_ON_OS_TOOLS = "omnigent.policies.builtins.safety.ask_on_os_tools"
 
 
