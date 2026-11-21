@@ -106,7 +106,9 @@ def _kimi_version() -> tuple[tuple[int, int, int] | None, str]:
         return None, "kimi binary could not be resolved"
     try:
         proc = subprocess.run(
-            [binary, "--version"], capture_output=True, text=True, timeout=30, check=False
+            # 30s is not enough on loaded hosts, where the CLI can sit in the
+        # scheduler queue well past that before printing its version.
+        [binary, "--version"], capture_output=True, text=True, timeout=120, check=False
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         return None, f"`{binary} --version` did not run: {exc}"
@@ -154,12 +156,15 @@ _QUEUE_AFFORDANCE = "to steer immediately"
 # idle (the transcript shows the assistant reply instead). A running-turn marker.
 _SPINNER_GLYPHS = ("🌑", "🌒", "🌓", "🌔", "🌕", "🌖", "🌗", "🌘")
 
-_BOOT_TIMEOUT_S = 45.0
-_INPUT_READY_TIMEOUT_S = 45.0
-_MIDTURN_TIMEOUT_S = 60.0
-_AFFORDANCE_TIMEOUT_S = 20.0
-_RUNNING_SPINNER_TIMEOUT_S = 10.0
-_STEER_LLM_TIMEOUT_S = 30.0
+# Wait ceilings raised for heavily oversubscribed hosts (load far above core
+# count): a node TUI can sit in the runqueue for minutes. These are waits for
+# the harness under test; the discriminative assertions are untouched.
+_BOOT_TIMEOUT_S = 600.0
+_INPUT_READY_TIMEOUT_S = 300.0
+_MIDTURN_TIMEOUT_S = 600.0
+_AFFORDANCE_TIMEOUT_S = 60.0
+_RUNNING_SPINNER_TIMEOUT_S = 60.0
+_STEER_LLM_TIMEOUT_S = 120.0
 # The sustained-absence window is measured_repaint_latency × this multiplier,
 # floored — generous enough that an unfixed build's re-queued affordance always
 # repaints inside it, so RED is deterministic rather than a race.
@@ -174,7 +179,7 @@ _SETTLE_S = 0.5
 _POLL_S = 0.5
 # Per-command tmux budget; a tmux server starved by a parallel boot can stall
 # past 5s while healthy.
-_TMUX_TIMEOUT_S = 10.0
+_TMUX_TIMEOUT_S = 60.0
 # Grace between a teardown SIGTERM and SIGKILL, during which the PID's ownership
 # is re-validated so SIGKILL never lands on a recycled PID.
 _SIGKILL_GRACE_S = 0.5

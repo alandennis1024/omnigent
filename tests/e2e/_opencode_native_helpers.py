@@ -50,7 +50,9 @@ def require_opencode() -> None:
         reason = "no `opencode` on PATH"
     else:
         output = subprocess.run(
-            [binary, "--version"], capture_output=True, text=True, timeout=30, check=False
+            # 30s is not enough on loaded hosts, where the node CLI can sit in
+            # the runqueue well past that before printing its version.
+            [binary, "--version"], capture_output=True, text=True, timeout=120, check=False
         ).stdout
         version = parse_opencode_version(output)
         try:
@@ -143,7 +145,8 @@ def send(client: httpx.Client, session_id: str, text: str) -> None:
             "type": "message",
             "data": {"role": "user", "content": [{"type": "input_text", "text": text}]},
         },
-        timeout=30.0,
+        # Loaded hosts can starve the server past a short HTTP timeout.
+        timeout=120.0,
     ).raise_for_status()
 
 
@@ -213,7 +216,7 @@ class SseRecorder:
     def __enter__(self) -> SseRecorder:
         self._thread.start()
         # The stream's first frame is a ready-ack, so later events are not missed.
-        assert self._connected.wait(timeout=30.0), "SSE stream never connected"
+        assert self._connected.wait(timeout=120.0), "SSE stream never connected"
         return self
 
     def __exit__(self, *_exc: object) -> None:

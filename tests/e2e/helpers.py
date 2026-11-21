@@ -32,8 +32,11 @@ POLL_INTERVAL_S: float = 0.1
 # breach 60s is a hard failure, in which case the loop exits and
 # the captured server log is surfaced. Bumped from 30s because under
 # xdist -n 8 the cumulative startup cost of the sessions stack's new
-# modules can exceed the prior budget on contended runners.
-HEALTH_TIMEOUT_S: float = 60.0
+# modules can exceed the prior budget on contended runners. Bumped
+# again to 300s for heavily oversubscribed multi-agent hosts (load
+# an order of magnitude above core count), where even a clean spawn
+# starves for minutes before /health can answer.
+HEALTH_TIMEOUT_S: float = 300.0
 
 _DATABRICKSCFG_PATH = Path.home() / ".databrickscfg"
 

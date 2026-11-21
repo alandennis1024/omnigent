@@ -310,7 +310,7 @@ def _mock_llm_server_process(log_dir: Path) -> Iterator[str]:
     base_url = f"http://127.0.0.1:{mock_port}"
 
     # Wait for the mock server to be ready
-    deadline = time.monotonic() + 10.0
+    deadline = time.monotonic() + 90.0
     while time.monotonic() < deadline:
         try:
             resp = httpx.get(f"{base_url}/stats", timeout=1.0)
