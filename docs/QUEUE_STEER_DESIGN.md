@@ -81,17 +81,26 @@ message that arrives mid-response:
 | cursor-sdk / copilot-sdk | buffer & drain | ❌ next turn |
 | **codex-native** | explicit **`turn/steer`** RPC when a turn is active | ✅ deterministic *(verified)* |
 | **claude-native** | `send-keys` into the **live pane**; the TUI folds the paste into the response | ✅ verified (best-effort timing) |
-| cursor-native / hermes-native | `send-keys` paste into the **live pane** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, **not yet verified live** |
-| pi-native | queued to the **resident extension** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, not yet verified live |
+| **kimi-native** | tmux paste into the **live TUI** + `Ctrl-S` steer flush | ✅ **verified live** (task-f0f53f8a, kimi 2.5.2) — folded mid-turn on both the fresh-`run_turn` and `enqueue_session_message` paths; the queue affordance never appears |
+| **qwen-native** | file-based `submit` to the TUI's `--input-file` watcher | ✅ **verified live** (task-f0f53f8a, qwen 0.26.7) — ❌ **next turn**: the mid-turn submit is held by qwen and only reaches the model after the running turn completes; no mid-response fold |
 | opencode-native | HTTP prompt with `delivery:"steer"` for a live turn, `delivery:"queue"` for enqueued input (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, not yet verified live |
-| qwen / goose / kimi / kiro / antigravity -native | paste / file / RPC into the app (`supports_enqueue=True`) | ⚠️ app-defined — not yet verified live |
+| cursor-native / hermes-native | `send-keys` paste into the **live pane** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, **not verified live** (vendor CLI / auth unavailable on the verification host) |
+| pi-native | queued to the **resident extension** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, not verified live (`pi` CLI unavailable on the verification host) |
+| goose-native / kiro-native / antigravity-native | paste / file / RPC into the app (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, not verified live (vendor CLI / IDE-bound app unavailable on the verification host) |
 
-> **TODO (live verification):** every native harness above reports
-> `supports_live_message_queue = True` and its delivery mechanism is confirmed
-> in code (see the enqueue path per harness), but whether the vendor app folds
-> the steered message in **mid-response** vs. at the **next turn** is confirmed
-> against a *live* runner only for claude-native + codex-native. Run a live
-> steer per harness to upgrade the ⚠️ rows.
+> **Live verification status (task-f0f53f8a, 2026-11-21):** every native
+> harness above reports `supports_live_message_queue = True` and its delivery
+> mechanism is confirmed in code. Live fold-vs-next-turn verdicts are now
+> observed for **claude-native, codex-native** (prior pass) and **kimi-native,
+> qwen-native** (this pass: kimi folds mid-turn; qwen 0.26.7 queues for the
+> next turn). **cursor-native, hermes-native, pi-native, goose-native,
+> kiro-native, antigravity-native** remain unverified: their vendor CLIs /
+> authenticated apps are not installable on the host that ran this
+> verification. The opt-in e2e harness used for the qwen/opencode verdicts
+> lives in `tests/e2e/test_qwen_native_steer_live_verify.py` and
+> `tests/e2e/test_opencode_native_steer_live_verify.py`; kimi's is
+> `tests/e2e/test_kimi_native_steering_e2e.py`. Do **not** promise
+> deterministic mid-turn for the unverified natives.
 
 **No runner change is required for native steer** — every native `run_turn`
 returns right after delivering the input (decoupled from the response), so the

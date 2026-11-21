@@ -38,6 +38,7 @@ import httpx
 import pytest
 
 from omnigent.harnesses.qwen_native.bridge import (
+    events_file_path,
     input_file_path,
     prepare_bridge_files,
     submit_user_message,
@@ -187,7 +188,7 @@ def qwen_tui(
                 "--input-file",
                 str(input_file_path(bridge_dir)),
                 "--json-file",
-                str(bridge_dir / "events.jsonl"),
+                str(events_file_path(bridge_dir)),
             ],
             cwd=str(workspace),
             env=env,
@@ -284,7 +285,7 @@ def test_qwen_native_midturn_steer_fold_vs_queue(
             _POST_RELEASE_TIMEOUT_S,
         )
 
-    events_text = (bridge_dir / "events.jsonl").read_text(encoding="utf-8", errors="replace")
+    events_text = events_file_path(bridge_dir).read_text(encoding="utf-8", errors="replace")
 
     result = {
         "harness": "qwen-native",
