@@ -1,14 +1,10 @@
 {
   "mcpServers": {
     "underwright": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "underwright",
-        "serve"
-      ],
-      "env": {
-        "UNDERWRIGHT_DB": "underwright.db"
+      "type": "http",
+      "url": "http://100.120.201.70:8745/mcp",
+      "headers": {
+        "Authorization": "Bearer ${UNDERWRIGHT_TOKEN}"
       }
     }
   }
