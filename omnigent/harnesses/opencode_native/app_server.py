@@ -126,6 +126,44 @@ _VERSION_RE = re.compile(r"(\d+\.\d+\.\d+(?:[-.][0-9A-Za-z]+)*)")
 # try an as-yet-unvalidated 3.x release). Mirrors OMNIGENT_NO_UPDATE_CHECK.
 _SKIP_VERSION_CHECK_ENV = "OMNIGENT_OPENCODE_SKIP_VERSION_CHECK"
 
+# Env override for the readiness poll count, so heavily oversubscribed hosts
+# (shared CI / verification machines) can widen the boot window without code
+# changes. Mirrors OMNIGENT_HARNESS_SPAWN_READY_TIMEOUT_S.
+_READY_ATTEMPTS_ENV = "OMNIGENT_OPENCODE_READY_ATTEMPTS"
+_DEFAULT_READY_ATTEMPTS = 60
+
+
+def _resolve_ready_attempts() -> int:
+    """Resolve the ``opencode serve`` readiness poll count.
+
+    Honors :envvar:`OMNIGENT_OPENCODE_READY_ATTEMPTS`; otherwise the 60-poll
+    default (~30s at the 0.5s poll delay). An unparseable or non-positive
+    value logs a warning and falls back to the default rather than failing
+    the launch — an env typo shouldn't take the server down.
+    """
+    raw = os.environ.get(_READY_ATTEMPTS_ENV)
+    if not raw:
+        return _DEFAULT_READY_ATTEMPTS
+    try:
+        value = int(raw)
+    except ValueError:
+        _logger.warning(
+            "%s=%r is not a number; using default %s",
+            _READY_ATTEMPTS_ENV,
+            raw,
+            _DEFAULT_READY_ATTEMPTS,
+        )
+        return _DEFAULT_READY_ATTEMPTS
+    if value <= 0:
+        _logger.warning(
+            "%s=%r is not positive; using default %s",
+            _READY_ATTEMPTS_ENV,
+            raw,
+            _DEFAULT_READY_ATTEMPTS,
+        )
+        return _DEFAULT_READY_ATTEMPTS
+    return value
+
 
 class OpenCodeVersionError(RuntimeError):
     """Raised when the installed ``opencode`` CLI is an unsupported version."""
@@ -506,7 +544,7 @@ class OpenCodeNativeServer:
         if self._stderr_capture and self.process.stderr is not None:
             self._start_stderr_capture(self.process.stderr, pid=self.process.pid)
         try:
-            await self._wait_until_ready()
+            await self._wait_until_ready(attempts=_resolve_ready_attempts())
         except BaseException:
             # No caller owns the child until startup succeeds.
             await self.close()

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import logging
+import os
 import urllib.parse
 import warnings
 from collections.abc import Awaitable, Callable
@@ -13,7 +15,43 @@ import httpx
 from omnigent.host.daemon_launch import error_text
 from omnigent.util.http_retry import bounded_retry_after_seconds
 
-DAEMON_HOST_ONLINE_TIMEOUT_S = 30.0
+_logger = logging.getLogger(__name__)
+
+# Env override for the connect-daemon online window, so heavily
+# oversubscribed hosts can widen it without code changes.
+_DAEMON_HOST_ONLINE_TIMEOUT_ENV = "OMNIGENT_DAEMON_HOST_ONLINE_TIMEOUT_S"
+
+
+def _resolve_daemon_host_online_timeout_s() -> float:
+    """Resolve the connect-daemon online window in seconds.
+
+    Honors :envvar:`OMNIGENT_DAEMON_HOST_ONLINE_TIMEOUT_S`; otherwise the
+    30s default. An unparseable or non-positive value logs a warning and
+    falls back to the default.
+    """
+    raw = os.environ.get(_DAEMON_HOST_ONLINE_TIMEOUT_ENV)
+    if not raw:
+        return 30.0
+    try:
+        value = float(raw)
+    except ValueError:
+        _logger.warning(
+            "%s=%r is not a number; using default 30s",
+            _DAEMON_HOST_ONLINE_TIMEOUT_ENV,
+            raw,
+        )
+        return 30.0
+    if value <= 0:
+        _logger.warning(
+            "%s=%r is not positive; using default 30s",
+            _DAEMON_HOST_ONLINE_TIMEOUT_ENV,
+            raw,
+        )
+        return 30.0
+    return value
+
+
+DAEMON_HOST_ONLINE_TIMEOUT_S = _resolve_daemon_host_online_timeout_s()
 DAEMON_RUNNER_ONLINE_TIMEOUT_S = 60.0
 DAEMON_TERMINAL_READY_TIMEOUT_S = 60.0
 _HTTP_429_RETRY_DELAYS_S = (0.5, 1.0, 2.0, 4.0)

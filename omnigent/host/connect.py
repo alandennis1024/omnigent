@@ -836,6 +836,11 @@ _RUNNER_ENV_ALLOWLIST: frozenset[str] = frozenset(
         "OMNIGENT_HARNESS_IDLE_TIMEOUT_S",
         "OMNIGENT_NATIVE_PANE_IDLE_TIMEOUT_S",
         "OMNIGENT_RUNNER_HUMAN_WAIT_HOLD_S",
+        # Spawn/boot readiness windows the runner reads when launching a
+        # harness or its app server. Numeric tuning knobs, not secrets.
+        "OMNIGENT_HARNESS_SPAWN_READY_TIMEOUT_S",
+        "OMNIGENT_OPENCODE_READY_ATTEMPTS",
+        "OMNIGENT_OPENCODE_CLIENT_TIMEOUT_S",
         # Opaque request-routing headers (dev/test): a JSON header map folded by
         # cli_auth.databricks_request_headers into every client→server connection
         # so a request pins to a specific server instance/replica. Must reach the

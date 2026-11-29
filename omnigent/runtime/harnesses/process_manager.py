@@ -185,7 +185,42 @@ _RELEASE_GRACE_S = 5.0
 # (Claude Code, Codex, etc.) plus uvicorn is typically 1–3s; the
 # generous cap catches genuinely-stuck spawns without waiting
 # forever.
-_SPAWN_READY_TIMEOUT_S = 30.0
+_DEFAULT_SPAWN_READY_TIMEOUT_S = 30.0
+
+# Env override for the spawn-ready window, so heavily oversubscribed hosts
+# (shared CI / verification machines) can widen it without code changes.
+_SPAWN_READY_TIMEOUT_ENV = "OMNIGENT_HARNESS_SPAWN_READY_TIMEOUT_S"
+
+
+def _resolve_spawn_ready_timeout_s() -> float:
+    """Resolve the harness spawn-ready window in seconds.
+
+    Honors :envvar:`OMNIGENT_HARNESS_SPAWN_READY_TIMEOUT_S`; otherwise the
+    30s default. An unparseable or non-positive value logs a warning and
+    falls back to the default rather than failing the runner at boot.
+    """
+    raw = os.environ.get(_SPAWN_READY_TIMEOUT_ENV)
+    if not raw:
+        return _DEFAULT_SPAWN_READY_TIMEOUT_S
+    try:
+        value = float(raw)
+    except ValueError:
+        _logger.warning(
+            "%s=%r is not a number; using default %ss",
+            _SPAWN_READY_TIMEOUT_ENV,
+            raw,
+            _DEFAULT_SPAWN_READY_TIMEOUT_S,
+        )
+        return _DEFAULT_SPAWN_READY_TIMEOUT_S
+    if value <= 0:
+        _logger.warning(
+            "%s=%r is not positive; using default %ss",
+            _SPAWN_READY_TIMEOUT_ENV,
+            raw,
+            _DEFAULT_SPAWN_READY_TIMEOUT_S,
+        )
+        return _DEFAULT_SPAWN_READY_TIMEOUT_S
+    return value
 
 # Polling interval while waiting for the socket to appear. Short
 # enough that fast spawns return quickly; not so short that we
@@ -321,7 +356,8 @@ async def _wait_for_bind(
         or the deadline elapses (after killing the subprocess).
     """
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + _SPAWN_READY_TIMEOUT_S
+    timeout_s = _resolve_spawn_ready_timeout_s()
+    deadline = loop.time() + timeout_s
     while True:
         if process.returncode is not None:
             # Subprocess inherits stderr so the failure message
@@ -346,7 +382,7 @@ async def _wait_for_bind(
             raise RuntimeError(
                 f"harness {harness!r} for conversation "
                 f"{conversation_id!r} did not bind its endpoint "
-                f"within {_SPAWN_READY_TIMEOUT_S:.0f}s"
+                f"within {timeout_s:.0f}s"
             )
         await asyncio.sleep(_SPAWN_POLL_INTERVAL_S)
 
@@ -1330,8 +1366,9 @@ class HarnessProcessManager:
             without polluting AP's own ``os.environ``).
         :returns: A populated :class:`_SubprocessEntry`.
         :raises RuntimeError: If the subprocess exits during
-            spawn or fails to bind its socket within
-            ``_SPAWN_READY_TIMEOUT_S``.
+            spawn or fails to bind its socket within the
+            spawn-ready window (``OMNIGENT_HARNESS_SPAWN_READY_TIMEOUT_S``,
+            default 30s).
         """
         module_path = _resolve_module_path(harness)
         preparation = asyncio.create_task(asyncio.to_thread(self._ensure_instance_dir))

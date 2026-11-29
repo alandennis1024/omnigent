@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import urllib.parse
 from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -36,6 +37,43 @@ OPENCODE_MIN_VERSION = "2.0.18"
 OPENCODE_MAX_VERSION_EXCLUSIVE = "2.1.0"
 
 _DEFAULT_TIMEOUT = httpx.Timeout(30.0, connect=10.0)
+
+# Env override for the request timeout, so heavily oversubscribed hosts can
+# widen it without code changes: ``opencode serve`` can take tens of seconds
+# to admit the first prompt while its location plugins activate. Mirrors
+# OMNIGENT_OPENCODE_READY_ATTEMPTS.
+_CLIENT_TIMEOUT_ENV = "OMNIGENT_OPENCODE_CLIENT_TIMEOUT_S"
+
+
+def _resolve_default_timeout() -> httpx.Timeout:
+    """Resolve the per-request timeout for the ``opencode serve`` client.
+
+    Honors :envvar:`OMNIGENT_OPENCODE_CLIENT_TIMEOUT_S`; otherwise the 30s
+    default. An unparseable or non-positive value logs a warning and falls
+    back to the default rather than failing client construction.
+    """
+    raw = os.environ.get(_CLIENT_TIMEOUT_ENV)
+    if not raw:
+        return _DEFAULT_TIMEOUT
+    try:
+        value = float(raw)
+    except ValueError:
+        _logger.warning(
+            "%s=%r is not a number; using default %ss",
+            _CLIENT_TIMEOUT_ENV,
+            raw,
+            _DEFAULT_TIMEOUT.read,
+        )
+        return _DEFAULT_TIMEOUT
+    if value <= 0:
+        _logger.warning(
+            "%s=%r is not positive; using default %ss",
+            _CLIENT_TIMEOUT_ENV,
+            raw,
+            _DEFAULT_TIMEOUT.read,
+        )
+        return _DEFAULT_TIMEOUT
+    return httpx.Timeout(value, connect=min(10.0, value))
 
 _JsonMapping: TypeAlias = Mapping[str, object]
 
@@ -193,7 +231,7 @@ class OpenCodeClient:
         self._client = client or httpx.AsyncClient(
             base_url=self._base_url,
             headers=default_headers,
-            timeout=_DEFAULT_TIMEOUT,
+            timeout=_resolve_default_timeout(),
         )
         # When a client is injected (tests), still apply our headers so
         # auth/directory routing is exercised.
