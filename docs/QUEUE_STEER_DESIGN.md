@@ -83,22 +83,29 @@ message that arrives mid-response:
 | **claude-native** | `send-keys` into the **live pane**; the TUI folds the paste into the response | ✅ verified (best-effort timing) |
 | **kimi-native** | tmux paste into the **live TUI** + `Ctrl-S` steer flush | ✅ **verified live** (task-f0f53f8a, kimi 2.5.2) — folded mid-turn on both the fresh-`run_turn` and `enqueue_session_message` paths; the queue affordance never appears |
 | **qwen-native** | file-based `submit` to the TUI's `--input-file` watcher | ✅ **verified live** (task-f0f53f8a, qwen 0.26.7) — ❌ **next turn**: the mid-turn submit is held by qwen and only reaches the model after the running turn completes; no mid-response fold |
-| opencode-native | HTTP prompt with `delivery:"steer"` for a live turn, `delivery:"queue"` for enqueued input (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, not yet verified live |
-| cursor-native / hermes-native | `send-keys` paste into the **live pane** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, **not verified live** (vendor CLI / auth unavailable on the verification host) |
+| **opencode-native** | HTTP prompt with `delivery:"steer"` for a live turn, `delivery:"queue"` for enqueued input (`supports_enqueue=True`) | ✅ **verified live** (task-f0f53f8a, opencode 2.0.18) — ❌ **next turn**: the steer is accepted during the live turn but only reaches the model after it completes; no mid-response fold |
+| **cursor-native** | `send-keys` paste into the **live pane** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, **not verified live** (CLI authenticated on the host, but the account is usage-limited until 2026-12-06; turns error out before a steer can be observed) |
+| hermes-native | `send-keys` paste into the **live pane** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, **not verified live** (vendor CLI unavailable on the verification host) |
 | pi-native | queued to the **resident extension** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, not verified live (`pi` CLI unavailable on the verification host) |
 | goose-native / kiro-native / antigravity-native | paste / file / RPC into the app (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, not verified live (vendor CLI / IDE-bound app unavailable on the verification host) |
 
-> **Live verification status (task-f0f53f8a, 2026-11-21):** every native
+> **Live verification status (task-f0f53f8a, 2026-11-28):** every native
 > harness above reports `supports_live_message_queue = True` and its delivery
 > mechanism is confirmed in code. Live fold-vs-next-turn verdicts are now
-> observed for **claude-native, codex-native** (prior pass) and **kimi-native,
-> qwen-native** (this pass: kimi folds mid-turn; qwen 0.26.7 queues for the
-> next turn). **cursor-native, hermes-native, pi-native, goose-native,
-> kiro-native, antigravity-native** remain unverified: their vendor CLIs /
-> authenticated apps are not installable on the host that ran this
-> verification. The opt-in e2e harness used for the qwen/opencode verdicts
-> lives in `tests/e2e/test_qwen_native_steer_live_verify.py` and
-> `tests/e2e/test_opencode_native_steer_live_verify.py`; kimi's is
+> observed for **claude-native, codex-native** (prior pass), **kimi-native,
+> qwen-native** (2026-11-21 pass: kimi folds mid-turn; qwen 0.26.7 queues for
+> the next turn) and **opencode-native** (2026-11-28 pass: opencode 2.0.18
+> queues for the next turn). **cursor-native** remains unverified: the CLI is
+> authenticated on the host but the account is usage-limited until 2026-12-06,
+> so turns error out before a steer can be observed. **hermes-native,
+> pi-native, goose-native, kiro-native, antigravity-native** remain
+> unverified: their vendor CLIs / authenticated apps are not installable on
+> the host that ran this verification. The opt-in e2e harness used for the
+> qwen/opencode verdicts lives in
+> `tests/e2e/test_qwen_native_steer_live_verify.py` and
+> `tests/e2e/test_opencode_native_steer_live_verify.py`; cursor's (ready to
+> re-run when the usage limit resets) is
+> `tests/e2e/test_cursor_native_steer_live_verify.py`; kimi's is
 > `tests/e2e/test_kimi_native_steering_e2e.py`. Do **not** promise
 > deterministic mid-turn for the unverified natives.
 
