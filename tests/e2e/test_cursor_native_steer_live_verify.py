@@ -94,11 +94,11 @@ def _relax_daemon_online_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
 
     The 30s default assumes an idle machine; on a heavily oversubscribed host
     the daemon spawn + WebSocket registration exceeds it and the run fails
-    before the steer even starts.
+    before the steer even starts. Set via the environment because the CLI
+    that enforces the window is a separate process spawned by this test, so
+    an in-process monkeypatch of the constant would never reach it.
     """
-    from omnigent.harnesses.cursor_native import main as cursor_main
-
-    monkeypatch.setattr(cursor_main, "_DAEMON_HOST_ONLINE_TIMEOUT_S", 180.0)
+    monkeypatch.setenv("OMNIGENT_DAEMON_HOST_ONLINE_TIMEOUT_S", "180")
 
 # Cursor's force/trust flag: clears the workspace-trust gate and per-tool
 # approval prompts so the ``sleep`` tool call never blocks on a y/n.

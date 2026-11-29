@@ -83,7 +83,7 @@ message that arrives mid-response:
 | **claude-native** | `send-keys` into the **live pane**; the TUI folds the paste into the response | ✅ verified (best-effort timing) |
 | **kimi-native** | tmux paste into the **live TUI** + `Ctrl-S` steer flush | ✅ **verified live** (task-f0f53f8a, kimi 2.5.2) — folded mid-turn on both the fresh-`run_turn` and `enqueue_session_message` paths; the queue affordance never appears |
 | **qwen-native** | file-based `submit` to the TUI's `--input-file` watcher | ✅ **verified live** (task-f0f53f8a, qwen 0.26.7) — ❌ **next turn**: the mid-turn submit is held by qwen and only reaches the model after the running turn completes; no mid-response fold |
-| **opencode-native** | HTTP prompt with `delivery:"steer"` for a live turn, `delivery:"queue"` for enqueued input (`supports_enqueue=True`) | ✅ **verified live** (task-f0f53f8a, opencode 2.0.18) — ❌ **next turn**: the steer is accepted during the live turn but only reaches the model after it completes; no mid-response fold |
+| **opencode-native** | HTTP prompt with `delivery:"steer"` for a live turn, `delivery:"queue"` for enqueued input (`supports_enqueue=True`) | ✅ **verified live** (task-f0f53f8a, opencode 2.0.18 and 2.0.32, two independent runs) — ❌ **next turn**: the steer is accepted during the live turn but only reaches the model after it completes; no mid-response fold |
 | **cursor-native** | `send-keys` paste into the **live pane** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, **not verified live** (CLI authenticated on the host, but the account is usage-limited until 2026-12-06; turns error out before a steer can be observed) |
 | hermes-native | `send-keys` paste into the **live pane** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, **not verified live** (vendor CLI unavailable on the verification host) |
 | pi-native | queued to the **resident extension** (`supports_enqueue=True`) | ⚠️ app-defined — mechanism confirmed in code, not verified live (`pi` CLI unavailable on the verification host) |
@@ -95,7 +95,7 @@ message that arrives mid-response:
 > observed for **claude-native, codex-native** (prior pass), **kimi-native,
 > qwen-native** (2026-11-21 pass: kimi folds mid-turn; qwen 0.26.7 queues for
 > the next turn) and **opencode-native** (2026-11-28 pass: opencode 2.0.18
-> queues for the next turn). **cursor-native** remains unverified: the CLI is
+> and 2.0.32 both queue for the next turn, in two independent runs). **cursor-native** remains unverified: the CLI is
 > authenticated on the host but the account is usage-limited until 2026-12-06,
 > so turns error out before a steer can be observed. **hermes-native,
 > pi-native, goose-native, kiro-native, antigravity-native** remain

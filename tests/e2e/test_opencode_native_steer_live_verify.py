@@ -65,6 +65,21 @@ pytestmark = [
 ]
 
 
+# The 30s runner spawn-ready default, the ~30s ``opencode serve`` readiness
+# window, and the 30s client request timeout all assume an idle machine; on a
+# heavily oversubscribed host the harness cannot bind its endpoint, the server
+# cannot boot, or the first prompt cannot be admitted (location plugins are
+# still activating) in time, and the session fails before the steer even
+# starts. Passed through isolated_host because the runner enforcing all three
+# windows is a separate process spawned by the host daemon, and the isolated
+# env strips inherited OMNIGENT_* keys.
+_LOADED_HOST_ENV = {
+    "OMNIGENT_HARNESS_SPAWN_READY_TIMEOUT_S": "300",
+    "OMNIGENT_OPENCODE_READY_ATTEMPTS": "360",
+    "OMNIGENT_OPENCODE_CLIENT_TIMEOUT_S": "180",
+}
+
+
 def _host_config(mock_url: str) -> dict[str, Any]:
     """Bind ``opencode-native`` to a chat-wire provider served by the mock."""
     return {
@@ -104,7 +119,12 @@ def mock_host(
         pytest.skip("live opencode steer verification runs in mock mode only")
     oc.require_opencode()
     root = tmp_path_factory.mktemp("opencode-steer-host")
-    with isolated_host(root, live_server, config=_host_config(mock_llm_server_url)) as host:
+    with isolated_host(
+        root,
+        live_server,
+        config=_host_config(mock_llm_server_url),
+        env=_LOADED_HOST_ENV,
+    ) as host:
         host.wait_online(http_client, timeout=240, poll_interval=0.5)
         yield host, mock_llm_server_url
 

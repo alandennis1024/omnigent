@@ -299,7 +299,9 @@ class OpenCodeHost:
                 "workspace": str(workspace),
                 "model_override": model or self.model,
             },
-            timeout=60.0,
+            # Loaded hosts can hold session creation (runner assignment +
+            # init) well past a minute.
+            timeout=300.0,
         )
         create.raise_for_status()
         session_id = str(create.json()["id"])
