@@ -221,4 +221,14 @@ describe("suggestionPreview", () => {
     expect(suggestionPreview("x".repeat(10), 5)).toBe("xxxx…");
     expect(suggestionPreview("")).toBe("");
   });
+
+  it("keeps leading marker characters that are content, not markdown", () => {
+    expect(suggestionPreview("-10% drop in signups")).toBe("-10% drop in signups");
+    expect(suggestionPreview("3.5 hours until the deploy window")).toBe(
+      "3.5 hours until the deploy window",
+    );
+    expect(suggestionPreview("-5°C tonight")).toBe("-5°C tonight");
+    expect(suggestionPreview("2.5x faster")).toBe("2.5x faster");
+    expect(suggestionPreview("*emphasis* start")).toBe("*emphasis* start");
+  });
 });

@@ -317,9 +317,11 @@ export function suggestionKindLabel(kind: SuggestionKind): string {
 
 /** The first line of a markdown body, stripped of leading markdown markers. */
 export function suggestionPreview(bodyMd: string, maxChars = 200): string {
+  // A marker is only a marker when whitespace (or end of line, for a
+  // thematic break like `---`) follows it; `-10%` or `3.5 hours` is content.
   const line = bodyMd
     .split("\n")
-    .map((part) => part.replace(/^\s*(?:[#>*-]+|\d+\.)\s*/, "").trim())
+    .map((part) => part.replace(/^\s*(?:[#>*-]+|\d+\.)(?:\s+|$)/, "").trim())
     .find(Boolean);
   if (!line) return "";
   return line.length > maxChars ? `${line.slice(0, maxChars - 1)}…` : line;
