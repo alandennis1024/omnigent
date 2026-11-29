@@ -133,8 +133,15 @@ comments; this is the *what*, not the *how*.)
     watches for it: if it lands while the web card is still parked (TUI answered
     first), it POSTs `external_elicitation_resolved` to clear the card and skips
     the stale `confirmation_response`; if the card answered first, the task is
-    already done and the `control_response` just cleans up. Still worth a live
-    E2E to confirm timing under a real `qwen --acp` turn.
+    already done and the `control_response` just cleans up. Verified live on
+    2026-11-28 against a real `qwen` TUI turn in both directions
+    (`tests/e2e/test_qwen_native_permission_mirror_live.py`): TUI-first — the
+    `control_response` landed while the card was still parked,
+    `external_elicitation_resolved` cleared the card ~0.25s later, and no stale
+    `confirmation_response` was written; card-first — the mirror's
+    `confirmation_response` was written ~1.6s after parking and before any
+    `control_response`, which arrived cleanup-only with no
+    `external_elicitation_resolved` posted.
 
 - [ ] **Composer status line: real model + context ring (Web UI).** For
   native-qwen the composer's model/effort chip is currently **hidden** (web UI
